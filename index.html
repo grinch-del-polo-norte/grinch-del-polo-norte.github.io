@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<title>Un mensaje para ti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#0b1026;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  canvas{image-rendering:pixelated;image-rendering:crisp-edges;width:min(100vw,calc(100vh*128/192));height:auto;display:block}
+  .px{font-family:'Press Start 2P',monospace;text-shadow:2px 2px 0 #000}
+  #txt{position:fixed;left:0;right:0;top:5vh;text-align:center;color:#fff;font-size:clamp(11px,3.6vw,18px);line-height:1.8;padding:0 16px;pointer-events:none;transition:opacity .35s}
+  #txt b{color:#7bc043}
+  #txt i{color:#f7e04b;font-style:normal}
+  #hint{position:fixed;left:0;right:0;bottom:6vh;text-align:center;color:#f7e04b;font-size:clamp(9px,2.8vw,13px);line-height:1.7;padding:0 16px;pointer-events:none;animation:blink 1.1s steps(2) infinite}
+  @keyframes blink{50%{opacity:.25}}
+  button{font-family:'Press Start 2P',monospace;font-size:clamp(9px,2.8vw,12px);background:#d63c3c;color:#fff;border:3px solid #fff;padding:12px 14px;box-shadow:4px 4px 0 #000;cursor:pointer}
+  button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+  #again{position:fixed;left:50%;bottom:5vh;transform:translateX(-50%);display:none}
+  #mute{position:fixed;top:10px;right:10px;padding:8px 10px;background:#1a2550}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="txt" class="px"></div>
+<div id="hint" class="px"></div>
+<button id="again">Ver otra vez</button>
+<button id="mute" aria-label="Sonido">&#9835;</button>
+<script>
+// Nombre de quien recibe el regalo (déjalo vacío para un saludo general)
+const NOMBRE = "";
+
+const W = 128, H = 192, GROUND = 160;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+cv.width = W; cv.height = H;
+const txt = document.getElementById('txt'), hint = document.getElementById('hint');
+const again = document.getElementById('again'), muteBtn = document.getElementById('mute');
+
+const PAL = {G:'#7bc043',D:'#3e7a26',Y:'#f7e04b',K:'#1a1a1a',R:'#d63c3c',W:'#ffffff',P:'#ff8fa3',E:'#ffffff'};
+
+const GRINCH_BASE = [
+"........WW....",
+".......RRW....",
+"......RRR.....",
+".....RRRRR....",
+"...WWWWWWWW...",
+"...GGGGGGGG...",
+"..GDDGGGGDDG..",
+"..GYKGGGGYKG..",
+"..GGGGGGGGGG..",
+"..GDGGGGGGDG..",
+"...GDDDDDDG...",
+"....GGGGGG....",
+"...RRRRRRRR...",
+"..RRRRRRRRRR..",
+".GRRKKYYKKRRG.",
+".G.RRRRRRRR.G.",
+"...RRRRRRRR...",
+"...GGG..GGG...",
+"...KKK..KKK..."];
+// versión feliz: cejas relajadas, ojos blancos
+const GRINCH_HAPPY = GRINCH_BASE.slice();
+GRINCH_HAPPY[6] = "..GGGGGGGGGG..";
+GRINCH_HAPPY[7] = "..GWKGGGGWKG..";
+GRINCH_HAPPY[9] = "..DGGGGGGGGD..";
+GRINCH_HAPPY[10]= "...DDDDDDDD...";
+
+const GIFT = [
+"...Y.Y...",
+"....Y....",
+"RRRRYRRRR",
+"RRRRYRRRR",
+"YYYYYYYYY",
+"RRRRYRRRR",
+"RRRRYRRRR",
+"RRRRYRRRR"];
+const GIFT2 = GIFT.map(r => r.replace(/R/g,'G').replace(/Y/g,'W'));
+
+const HEART = [
+".RR.RR.",
+"RRRRRRR",
+"RPRRRRR",
+".RRRRR.",
+"..RRR..",
+"...R..."];
+
+function spr(a, x, y, s = 1, solid = null) {
+  for (let r = 0; r < a.length; r++) {
+    const y0 = Math.floor(y + r*s), y1 = Math.floor(y + (r+1)*s);
+    for (let c = 0; c < a[r].length; c++) {
+      const ch = a[r][c]; if (ch === '.') continue;
+      const x0 = Math.floor(x + c*s), x1 = Math.floor(x + (c+1)*s);
+      ctx.fillStyle = solid || PAL[ch]; ctx.fillRect(x0, y0, Math.max(1,x1-x0), Math.max(1,y1-y0));
+    }
+  }
+}
+function circ(cx, cy, r, col) {
+  ctx.fillStyle = col;
+  for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r*r - y*y)); ctx.fillRect(cx-w, cy+y, w*2+1, 1); }
+}
+
+// ---------- estado ----------
+let now = 0, scene = 0, st = 0;
+let taps = 0, heartS = 1, heartTarget = 1, shake = 0, tDone = 0, lastFw = 0, played = {};
+const snow = Array.from({length:70}, () => ({x:Math.random()*W, y:Math.random()*H, v:6+Math.random()*10, d:Math.random()*6}));
+const stars = Array.from({length:26}, () => ({x:Math.random()*W|0, y:Math.random()*95|0, p:Math.random()*6}));
+let parts = [];
+
+function go(n){ scene = n; st = now; played = {}; again.style.display = n === 4 ? 'block' : 'none'; }
+function setText(s){ if (txt.dataset.s !== s){ txt.dataset.s = s; txt.style.opacity = 0; setTimeout(()=>{ txt.innerHTML = s; txt.style.opacity = 1; }, 180); } }
+function setHint(s){ if (hint.dataset.s !== s){ hint.dataset.s = s; hint.innerHTML = s; } }
+function once(k, f){ if (!played[k]) { played[k] = 1; f(); } }
+
+function burst(x, y, n, cols, spd = 40){
+  for (let i = 0; i < n; i++){ const a = Math.random()*Math.PI*2, v = spd*(0.4+Math.random());
+    parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:1, c:cols[i%cols.length]}); }
+}
+function firework(x, y){
+  const sets = [['#d63c3c','#fff'],['#7bc043','#f7e04b'],['#5bc0eb','#fff'],['#ff8fa3','#f7e04b']];
+  burst(x, y, 34, sets[Math.random()*sets.length|0], 45);
+  beep(200+Math.random()*200, .25, 'triangle', 0, .05);
+}
+
+// ---------- sonido ----------
+let ac = null, muted = false;
+function initAudio(){ if (!ac) { try { ac = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} } if (ac && ac.state === 'suspended') ac.resume(); }
+function beep(f, d = .12, type = 'square', when = 0, vol = .05){
+  if (!ac || muted) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + when;
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + d + .02);
+}
+function jingle(){
+  const E=659,G=784,C=523,D=587;
+  const seq=[[E,.2],[E,.2],[E,.4],[E,.2],[E,.2],[E,.4],[E,.2],[G,.2],[C,.3],[D,.1],[E,.7]];
+  let w = 0; for (const [f,d] of seq){ beep(f, d*.9, 'square', w, .045); beep(f/2, d*.9, 'triangle', w, .03); w += d; }
+}
+function sneaky(){ [196,0,185,0,175,0,165].forEach((f,i)=>{ if (f) beep(f,.12,'triangle',i*.16,.06); }); }
+muteBtn.onclick = e => { e.stopPropagation(); muted = !muted; muteBtn.style.opacity = muted ? .4 : 1; };
+again.onclick = e => { e.stopPropagation(); taps = 0; heartS = heartTarget = 1; parts = []; go(1); };
+
+// ---------- escenarios ----------
+function sky(){
+  const bands = ['#0b1026','#10183a','#16214a','#1d2b5c','#243569'];
+  bands.forEach((c,i) => { ctx.fillStyle = c; ctx.fillRect(0, i*34, W, 34); });
+  ctx.fillStyle = '#243569'; ctx.fillRect(0, 170, W, H-170);
+  for (const s of stars) if (Math.sin(now*3 + s.p) > -.3) { ctx.fillStyle = '#fff'; ctx.fillRect(s.x, s.y, 1, 1); }
+  circ(104, 22, 9, '#f4f1d0'); circ(101, 20, 2, '#e1ddb4'); circ(107, 25, 1, '#e1ddb4');
+}
+function ground(){
+  ctx.fillStyle = '#dfe9ff'; ctx.fillRect(0, GROUND, W, H-GROUND);
+  ctx.fillStyle = '#ffffff'; for (let x = 0; x < W; x += 16) ctx.fillRect(x+3, GROUND-1, 9, 1);
+  ctx.fillStyle = '#b9c8ea'; for (let x = 0; x < W; x += 22) ctx.fillRect(x+8, GROUND+14, 6, 1);
+}
+function tree(){
+  const cx = 28, top = GROUND - 50;
+  ctx.fillStyle = '#5a3a1e'; ctx.fillRect(cx-2, GROUND-11, 4, 11);
+  for (let i = 0; i < 39; i++){ const tier = Math.floor(i/13), k = i%13, w = 2 + k + tier*3;
+    ctx.fillStyle = k < 2 ? '#2f8a3e' : '#1f6b2e'; ctx.fillRect(cx-w, top+i, w*2, 1); }
+  ctx.fillStyle = '#f7e04b'; ctx.fillRect(cx-1, top-4, 2, 5); ctx.fillRect(cx-3, top-2, 6, 1);
+  const L = [[cx-5,top+8],[cx+4,top+11],[cx-9,top+20],[cx+8,top+19],[cx-3,top+27],[cx+12,top+33],[cx-13,top+35],[cx+2,top+16],[cx+3,top+31]];
+  L.forEach((p,i) => { ctx.fillStyle = ['#d63c3c','#f7e04b','#5bc0eb','#ff8fa3'][(i + Math.floor(now*2))%4]; ctx.fillRect(p[0], p[1], 2, 2); });
+}
+function house(){
+  const x = 72, w = 48, y = GROUND - 32;
+  ctx.fillStyle = '#5c3326'; ctx.fillRect(x+34, y-22, 7, 14);
+  ctx.fillStyle = '#fff'; ctx.fillRect(x+33, y-23, 9, 2);
+  ctx.fillStyle = '#7a4b3a'; ctx.fillRect(x, y, w, 32);
+  for (let i = 0; i < 18; i++){ const hw = 3 + i*1.6;
+    ctx.fillStyle = i < 4 ? '#ffffff' : '#8b2f2f'; ctx.fillRect(Math.round(x+w/2-hw), y-18+i, Math.round(hw*2), 1); }
+  ctx.fillStyle = '#fff'; ctx.fillRect(x-4, y-1, w+8, 2);
+  ctx.fillStyle = Math.sin(now*2) > -.9 ? '#ffd866' : '#ffe9a0'; ctx.fillRect(x+7, y+8, 12, 11);
+  ctx.fillStyle = '#5c3326'; ctx.fillRect(x+12, y+8, 2, 11); ctx.fillRect(x+7, y+13, 12, 1);
+  ctx.fillStyle = '#3d2216'; ctx.fillRect(x+28, y+12, 11, 20);
+  ctx.fillStyle = '#f7e04b'; ctx.fillRect(x+36, y+22, 1, 1);
+  ctx.fillStyle = '#2f8a3e'; circ(x+33, y+6, 3, '#2f8a3e'); circ(x+33, y+6, 1, '#7a4b3a');
+  ctx.fillStyle = '#d63c3c'; ctx.fillRect(x+32, y+9, 2, 2);
+  // humo
+  for (let k = 0; k < 3; k++){ const t = (now*0.6 + k/3) % 1; ctx.fillStyle = `rgba(220,225,240,${.5*(1-t)})`;
+    ctx.fillRect(x+36 + Math.sin(t*6)*3, y-26 - t*22, 3, 3); }
+}
+function mountain(){
+  ctx.fillStyle = '#1b2850';
+  for (let i = 0; i < 80; i++){ ctx.fillRect(10 - i*1.1, 100 + i, i*2.2, 1); ctx.fillRect(118 - i*1.1, 92 + i, i*2.2, 1); }
+  for (let i = 0; i < 80; i++){ const y = 118 + i; if (y >= H) break; const hw = 6 + i*1.25;
+    ctx.fillStyle = i < 10 ? '#eef3ff' : (i < 13 ? '#b9c8ea' : '#34466e'); ctx.fillRect(Math.round(64-hw), y, Math.round(hw*2), 1); }
+}
+function snowfall(){ ctx.fillStyle = '#fff'; for (const s of snow) ctx.fillRect(Math.round(s.x + Math.sin(now + s.d)*2), Math.round(s.y), 1, 1); }
+function drawParts(){ for (const p of parts){ ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); } ctx.globalAlpha = 1; }
+function heart(cx, cy, s){
+  s *= 1 + .08*Math.max(0, Math.sin(now*7));            // late
+  const x = cx - 3.5*s, y = cy - 3*s;
+  for (const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]) spr(HEART, x+dx, y+dy, s, '#ffffff');
+  spr(HEART, x, y, s);
+}
+const lerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
+
+// ---------- escenas ----------
+function scene0(t){
+  sky(); ground(); snowfall();
+  const sh = (t % 1.6) < .3 ? Math.round(Math.sin(t*60)*2) : 0;
+  spr(GIFT, 41 + sh, 100, 5);
+  setText('Tienes un mensaje<br>del <b>Polo Norte</b>...');
+  setHint('Toca para abrirlo');
+}
+function scene1(t){
+  sky(); house(); tree(); ground();
+  let gx, gy = GROUND - 38, giftOn = false;
+  if (t < 2.6){ gx = lerp(-30, 20, t/2.6); gy += -Math.abs(Math.sin(t*9))*2; }
+  else if (t < 3.6){ gx = 20 + (t > 2.9 && t < 3.3 ? Math.round(Math.sin(t*50)) : 0); giftOn = t > 3.1; }
+  else { gx = lerp(20, 140, (t-3.6)/2.6); gy += -Math.abs(Math.sin(t*10))*2; giftOn = true; }
+  if (!giftOn) spr(GIFT, 37, GROUND-8, 1);
+  spr(GRINCH_BASE, gx, gy, 2);
+  if (giftOn) spr(GIFT, gx + 22, gy + 22, 1);
+  snowfall();
+  once('s', sneaky);
+  if (t > 3.1) once('grab', () => { beep(523,.08); beep(392,.12,'square',.09); });
+  setText(t < 2.6 ? 'Es Nochebuena.<br>Todo el pueblo duerme...' : '¡Alguien vino<br>por <i>tu regalo</i>!');
+  setHint('');
+  if (t > 6.6) go(2);
+}
+function scene2(t){
+  sky(); mountain();
+  const sx = shake > 0 ? Math.round(Math.sin(now*70)*2) : 0;
+  const gx = 50 + sx, gy = 81;
+  spr(taps >= 3 ? GRINCH_HAPPY : GRINCH_BASE, gx, gy, 2);
+  spr(GIFT, gx + 26, GROUND - 42, 1);
+  heart(gx + 14, gy + 26, heartS);
+  if (taps >= 3 && Math.random() < .12) burst(64 + (Math.random()-.5)*40, 100 + (Math.random()-.5)*30, 1, ['#f7e04b','#fff'], 10);
+  snowfall();
+  if (taps < 3){
+    setText(t < 1.8 ? 'En la cima de la montaña,<br>el <b>Grinch</b> se reía...' : '...pero algo raro<br>le pasó en el pecho.');
+    setHint(t < 1.8 ? '' : `Toca la pantalla para<br>ayudar a su corazón (${taps}/3)`);
+  } else {
+    setText('¡Su corazón creció<br><i>TRES TALLAS</i>!');
+    setHint('');
+    if (now - tDone > 2.8) go(3);
+  }
+}
+function scene3(t){
+  sky(); house(); tree(); ground();
+  const placed = t > 3;
+  let gx = lerp(140, 44, t/2.8), gy = GROUND - 38;
+  if (t < 2.8) gy += -Math.abs(Math.sin(t*9))*2;
+  else if (t > 3.6) gy += -Math.abs(Math.sin(t*7))*4;
+  if (placed){ spr(GIFT, 37, GROUND-8, 1); spr(GIFT2, 46, GROUND-8, 1); }
+  spr(GRINCH_HAPPY, gx, gy, 2);
+  heart(gx + 14, gy + 26, 1.5);
+  if (!placed) spr(GIFT, gx - 6, gy + 22, 1);
+  if (placed) once('pl', () => { burst(46, GROUND-6, 24, ['#f7e04b','#fff','#7bc043'], 30); beep(784,.1); beep(1046,.18,'square',.1); });
+  snowfall();
+  setText(t < 3 ? 'Y volvió con tu regalo...' : '...¡y con algo <i>extra</i>!');
+  setHint('');
+  if (t > 6) go(4);
+}
+function scene4(t){
+  sky(); house(); tree(); ground();
+  spr(GIFT, 37, GROUND-8, 1); spr(GIFT2, 46, GROUND-8, 1);
+  const gy = GROUND - 38 - Math.abs(Math.sin(t*5))*5;
+  spr(GRINCH_HAPPY, 56, gy, 2); heart(70, gy + 26, 1.5);
+  if (now - lastFw > 1.1){ lastFw = now; firework(20 + Math.random()*88, 30 + Math.random()*40); }
+  snowfall();
+  once('j', jingle);
+  const n = NOMBRE.trim() ? ', <b>' + NOMBRE.trim() + '</b>' : '';
+  setText(`¡Feliz Navidad${n}!<br><br>Este regalo es de tu<br><i>amigo secreto</i>.<br><br>¿Adivinas quién soy?`);
+  setHint('');
+}
+
+// ---------- toques ----------
+function toCanvas(e){ const r = cv.getBoundingClientRect(); return {x:(e.clientX - r.left)/r.width*W, y:(e.clientY - r.top)/r.height*H}; }
+addEventListener('pointerdown', e => {
+  if (e.target.closest && e.target.closest('button')) return;
+  initAudio();
+  const p = toCanvas(e);
+  if (scene === 0){ beep(880,.1); beep(1320,.15,'square',.1); burst(64, 120, 40, ['#d63c3c','#f7e04b','#fff'], 50); go(1); }
+  else if (scene === 2 && now - st > 1.8 && taps < 3){
+    taps++; heartTarget = 1 + taps; shake = .35;
+    burst(64, 107, 16, ['#d63c3c','#ff8fa3','#fff'], 35);
+    beep(330*Math.pow(1.26, taps), .2);
+    if (taps === 3){ tDone = now; [523,659,784,1046].forEach((f,i) => beep(f,.15,'square',.15+i*.1)); }
+  }
+  else if (scene === 4) firework(p.x, p.y);
+  else burst(p.x, p.y, 6, ['#fff','#dfe9ff'], 15);
+});
+
+// ---------- bucle ----------
+let last = performance.now()/1000;
+function frame(ms){
+  const tt = ms/1000, dt = Math.max(0, Math.min(.05, tt - last)); last = Math.max(last, tt); now += dt;
+  for (const s of snow){ s.y += s.v*dt; if (s.y > H){ s.y = -2; s.x = Math.random()*W; } }
+  for (const p of parts){ p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 30*dt; p.vx *= .98; p.life -= dt*.9; }
+  parts = parts.filter(p => p.life > 0);
+  heartS += (heartTarget - heartS) * Math.min(1, dt*6);
+  shake -= dt;
+  const t = now - st;
+  [scene0, scene1, scene2, scene3, scene4][scene](t);
+  drawParts();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
