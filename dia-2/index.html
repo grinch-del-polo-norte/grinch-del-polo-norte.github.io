@@ -32,23 +32,16 @@
     background:rgba(5,7,26,.78);padding:5px 7px;box-shadow:0 0 0 2px #fff;pointer-events:none;opacity:0;transition:opacity .25s}
   #letter{position:fixed;left:50%;top:50%;width:min(84vw,380px);max-height:86vh;overflow:hidden;box-sizing:border-box;
     transform:translate(-50%,-46%) scale(.7);opacity:0;pointer-events:none;
-    background-color:#163f86;color:#eaf2ff;padding:20px 18px 16px;font-size:clamp(9px,2.7vw,12px);line-height:1.95;
-    background-image:linear-gradient(rgba(255,255,255,.17) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.17) 1px,transparent 1px),
-      linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);
-    background-size:60px 60px,60px 60px,12px 12px,12px 12px;background-position:-1px -1px;
-    box-shadow:inset 0 0 0 4px #163f86,inset 0 0 0 6px #eaf2ff,inset 0 0 0 9px #163f86,inset 0 0 0 10px #eaf2ff,
-      0 0 0 3px #0b1f47,0 24px 50px rgba(0,0,0,.7);
+    background:#fdf3dc;color:#3b2a1a;padding:20px 18px 18px;font-size:clamp(9px,2.75vw,12px);line-height:2.05;
+    box-shadow:0 0 0 4px #3b2a1a,0 0 0 8px #c62f3a,0 0 0 12px #3b2a1a,0 24px 50px rgba(0,0,0,.7);
     transition:opacity .5s,transform .6s cubic-bezier(.2,1.5,.4,1)}
   #letter.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
-  #letter .deco{text-align:center;color:#ffd95a;margin-bottom:8px;font-size:.75em;letter-spacing:.15em}
-  #ltext{white-space:pre-line;min-height:9em;text-shadow:0 1px 0 #0b1f47}
-  #lfirma{text-align:right;color:#ffd95a;margin-top:6px;visibility:hidden}
-  #lcont{text-align:center;color:#9be15d;font-size:1.3em;margin-top:12px;visibility:hidden;animation:blink 1.2s steps(2) infinite}
-  #lsub{text-align:center;font-size:.8em;color:#b9c8ee;visibility:hidden}
-  #cajetin{display:grid;grid-template-columns:1fr 1fr 1fr;border:2px solid #eaf2ff;margin-top:12px;font-size:.6em;line-height:1.55;visibility:hidden}
-  #cajetin div{border:1px solid rgba(234,242,255,.6);padding:4px 5px}
-  #cajetin span{display:block;color:#ffd95a;font-size:.85em}
-  #cajetin .full{grid-column:1/-1} #cajetin .two{grid-column:span 2}
+  #letter .deco{text-align:center;letter-spacing:.6em;color:#c62f3a;margin-bottom:8px}
+  #letter .deco span{color:#2e7d32}
+  #ltext{white-space:pre-line;min-height:9em}
+  #lfirma{text-align:right;color:#c62f3a;margin-top:6px;visibility:hidden}
+  #lcont{text-align:center;color:#2e7d32;font-size:1.3em;margin-top:14px;visibility:hidden;animation:blink 1.2s steps(2) infinite}
+  #lsub{text-align:center;font-size:.8em;color:#8a7458;visibility:hidden}
   button{font-family:'Press Start 2P',monospace;font-size:clamp(9px,2.7vw,11px);background:#c62f3a;color:#fff;
     border:3px solid #fff;padding:11px 14px;box-shadow:0 0 0 3px #3b2a1a,4px 4px 0 3px #3b2a1a;cursor:pointer}
   button:active{transform:translate(2px,2px)}
@@ -66,16 +59,11 @@
 <div id="pc1" class="pc px">...le creció el corazón...</div>
 <div id="pc2" class="pc px">...y te lo devolvió.</div>
 <div id="letter" class="px">
-  <div class="deco">✦ Lámina 02 · Detalle de la estrella ✦</div>
+  <div class="deco">✦<span>✦</span>✦</div>
   <div id="ltext"></div>
   <div id="lfirma">Con cariño,<br>tu amigo secreto 🎁</div>
-  <div id="lcont">Continuará...</div>
+  <div id="lcont">CONTINUARÁ...</div>
   <div id="lsub">Capítulo 3, muy pronto</div>
-  <div id="cajetin">
-    <div class="full"><span>Proyecto</span>La estrella perdida</div>
-    <div><span>Lámina</span>02</div><div><span>Escala</span>1:1</div><div><span>Fecha</span>02.12.26</div>
-    <div><span>Dibujó</span>El Grinch</div><div class="two"><span>Revisó</span>La arquitecta ✓</div>
-  </div>
   <button id="again">Ver otra vez</button>
 </div>
 <button id="mute" class="px" aria-label="Sonido">&#9835;</button>
@@ -590,7 +578,7 @@ function scTitle(t){
   for (let x = 0; x < Math.round(p*bw); x++){ ctx.fillStyle = ((x + Math.floor(now*18)) % 8 < 4) ? '#d7263d' : '#f7f7f7'; ctx.fillRect(bx + x, by, 1, 5); }
   drawGrinch(bx + p*bw, by - 2, ready ? (Math.floor(now*2) % 2 ? 'stand' : 'tuck') : runPose(), true);
   drawFX(); drawSnow(1); drawSnow(2);
-  setCap('<span class="sm">Capítulo 2</span><br>La estrella<br><i>perdida</i>', true);
+  setCap('<span class="sm">CAPÍTULO 2</span><br>La estrella<br><i>perdida</i>', true);
   setHint(ready ? '🔊 Sube el volumen<br>y toca para empezar' : 'Cargando...');
 }
 
@@ -782,71 +770,7 @@ function climbPos(u){
   const hw = 6 + rel*32;
   return [90 - hw - 3 + Math.sin(u*Math.PI*7)*2.5, y];
 }
-// --- plano de la estrella (guiño a la arquitecta) ---
-const BP0 = 2, BPD = 3.6;
-const MF = {'0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111','4':'101101111001001',
-  '5':'111100111001111','6':'111100111101111','7':'111001001001001','8':'111101111101111','9':'111101111001111',
-  '.':'000000000000010',':':'000010000010000','°':'010101010000000','E':'111100110100111','-':'000000111000000'};
-function mini(s, x, y, col = '#ffffff'){
-  let x0 = Math.round(x - (s.length*4 - 1)/2); ctx.fillStyle = col;
-  for (const ch of s){ const g = MF[ch]; if (g) for (let i = 0; i < 15; i++) if (g[i] === '1') ctx.fillRect(x0 + i % 3, Math.round(y) + Math.floor(i/3), 1, 1); x0 += 4; }
-}
-function line(x0, y0, x1, y1, col, dash = 0){
-  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); ctx.fillStyle = col;
-  for (let i = 0; i <= n; i++){ if (dash && (i % (dash*2)) >= dash) continue;
-    ctx.fillRect(Math.round(x0 + (x1 - x0)*i/n), Math.round(y0 + (y1 - y0)*i/n), 1, 1); }
-}
-const tick = (x, y) => line(x - 2, y + 2, x + 2, y - 2, '#ffffff');
-function drawBlueprint(u){
-  const a = clamp(u/.45) * clamp((BPD - u)/.45);
-  ctx.fillStyle = `rgba(16,58,128,${.95*a})`; ctx.fillRect(0, 0, W, H);
-  if (a < .05) return;
-  ctx.globalAlpha = a;
-  for (let x = 0; x < W; x += 6){ ctx.fillStyle = x % 30 === 0 ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.07)'; ctx.fillRect(x, 0, 1, H); }
-  for (let y = 0; y < H; y += 6){ ctx.fillStyle = y % 30 === 0 ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.07)'; ctx.fillRect(0, y, W, 1); }
-  const cx = 90, cy = Math.round(H*.47), R = 44, dim = 'rgba(255,255,255,.6)';
-  // ejes y circunferencia de construcción
-  const pc = clamp((u - .3)/.7);
-  line(cx - (R + 10)*pc, cy, cx + (R + 10)*pc, cy, 'rgba(255,255,255,.45)', 3);
-  line(cx, cy - (R + 10)*pc, cx, cy + (R + 10)*pc, 'rgba(255,255,255,.45)', 3);
-  for (let k = 0; k < 140*pc; k++) if (k % 4 < 2){ const an = -Math.PI/2 + k/140*Math.PI*2;
-    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(Math.round(cx + Math.cos(an)*R), Math.round(cy + Math.sin(an)*R), 1, 1); }
-  // la estrella, trazo a trazo
-  const pts = []; for (let k = 0; k < 10; k++){ const an = -Math.PI/2 + k*Math.PI/5, r = k % 2 ? R*.382 : R; pts.push([cx + Math.cos(an)*r, cy + Math.sin(an)*r]); }
-  pts.push(pts[0]);
-  const segs = clamp((u - .7)/1.3)*10;
-  for (let i = 0; i < 10; i++){ const f = clamp(segs - i); if (f <= 0) break;
-    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; line(x0, y0, lerp(x0, x1, f), lerp(y0, y1, f), '#ffffff'); }
-  if (segs > 0 && segs < 10){ const i = Math.floor(segs), f = segs - i, [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
-    const px = lerp(x0, x1, f), py = lerp(y0, y1, f); glow(px, py, 7, '#ffffff', .7);
-    ctx.fillStyle = '#ffd95a'; ctx.fillRect(Math.round(px) + 1, Math.round(py) - 5, 1, 5); ctx.fillRect(Math.round(px) + 2, Math.round(py) - 7, 1, 3);
-    if (Math.random() < .35) noise(.03, .035, 5000, 3500); }
-  // cotas
-  const pd = clamp((u - 2.1)/.5);
-  if (pd > 0){
-    ctx.globalAlpha = a*pd;
-    const xl = Math.round(cx - R*.951), xr = Math.round(cx + R*.951), yd = cy + R + 9, ye = Math.round(cy - R*.309);
-    line(xl, ye + 3, xl, yd + 3, dim); line(xr, ye + 3, xr, yd + 3, dim);
-    line(xl, yd, xr, yd, '#ffffff'); tick(xl, yd); tick(xr, yd); mini('0.84', cx, yd - 7);
-    const xv = cx + R + 9, yt = cy - R, yb = Math.round(cy + R*.809);
-    line(cx + 3, yt, xv + 3, yt, dim); line(Math.round(cx + R*.588) + 3, yb, xv + 3, yb, dim);
-    line(xv, yt, xv, yb, '#ffffff'); tick(xv, yt); tick(xv, yb);
-    mini('0.80', xv + 10, Math.round((yt + yb)/2) - 2);
-    mini('36°', cx + 13, cy - R + 14);
-    // cajetín
-    const bx = 106, by = H - 40, bw = 66, bh = 26;
-    line(bx, by, bx + bw, by, '#ffffff'); line(bx, by + bh, bx + bw, by + bh, '#ffffff');
-    line(bx, by, bx, by + bh, '#ffffff'); line(bx + bw, by, bx + bw, by + bh, '#ffffff');
-    line(bx, by + 13, bx + bw, by + 13, dim); line(bx + 33, by + 13, bx + 33, by + bh, dim);
-    mini('E-01', bx + 16, by + 4); mini('1:1', bx + 49, by + 4); mini('02.12', bx + 17, by + 17); mini('2026', bx + 50, by + 17);
-  }
-  ctx.globalAlpha = 1;
-  drawGrinch(34, GROUND + 10, 'stand', true);
-}
-
-function scRestore(T){
-  const bp = T >= BP0 && T < BP0 + BPD;
-  const t = T < BP0 ? T : Math.max(BP0, T - BPD);
+function scRestore(t){
   const placed = t >= 5.4;
   RS.tree = placed ? clamp((t - 5.4)/1.6) : 0;
   RS.houses = HOUSES.map(h => placed ? clamp((t - 5.9 - Math.abs(h.x + h.w/2 - 90)*.012)/.3) : 0);
@@ -880,9 +804,7 @@ function scRestore(T){
     burst(90, GROUND - 166, 70, ['#ffd95a','#fff6b0','#ffffff','#ff4d6d','#9be15d'], 80, 25, 1.6); setTimeout(() => startMusic(WISH), 700); });
   if (t > 6.5 && now - (RS.lastFw || 0) > .6){ RS.lastFw = now; launch(); }
   drawFX(); drawSnow(1); drawSnow(2);
-  if (bp) drawBlueprint(T - BP0);
-  if (bp) setCap(T - BP0 < 2.1 ? 'Primero, el <b>Grinch</b> dibujó<br>el <i>plano</i> de la estrella...' : '...con sus cotas,<br>como lo haría una <i>arquitecta</i>.');
-  else if (t < 2) setCap('¡Los <i>5 pedazos</i>!');
+  if (t < 2) setCap('¡Los <i>5 pedazos</i>!');
   else if (t < 5.4) setCap('Pedazo a pedazo,<br>el <b>Grinch</b> trepó el árbol...');
   else if (t < 8.2) setCap('¡La estrella volvió<br>a <i>brillar</i>!');
   else setCap('Y el pueblo entero<br>se <i>encendió</i>.');
@@ -891,7 +813,7 @@ function scRestore(T){
 }
 
 // ---------- escena 5: la carta ----------
-const MSG = "¡Lo lograste!\n\nGracias a ti, el Grinch reparó la estrella y todo el pueblo volvió a brillar.\n\nTodo gran proyecto empieza con un plano, y tú sabes de eso: diseñas espacios y les pones luz.\n\n¡Feliz Navidad!";
+const MSG = "¡Lo lograste!\n\nGracias a ti, el Grinch reparó la estrella y todo el pueblo volvió a brillar.\n\nAsí eres tú: le pones luz a los días de los demás.\n\n¡Feliz Navidad!";
 const L = {opened: 0, typing: 0, n: 0, lastT: 0, endT: 0};
 function drawEnvelope(cx, cy, o){
   const w = 78, h = 52, x = Math.round(cx - w/2), y = Math.round(cy - h/2);
@@ -902,8 +824,8 @@ function drawEnvelope(cx, cy, o){
   const flap = col => { for (let px = 0; px < w; px++){ const v = flapH*(1 - Math.abs(px - w/2)/(w/2)); ctx.fillStyle = col;
       if (v >= 0) ctx.fillRect(x + px, y, 1, Math.round(v)); else ctx.fillRect(x + px, Math.round(y + v), 1, Math.round(-v)); } };
   if (fo > .5) flap('#a82334');
-  if (o > .3){ ctx.fillStyle = '#163f86'; ctx.fillRect(x + 6, y + 4 - rise, w - 12, h - 8);
-    ctx.fillStyle = 'rgba(234,242,255,.55)'; for (let k = 0; k < 5; k++) ctx.fillRect(x + 12, y + 12 - rise + k*6, w - 24, 1); }
+  if (o > .3){ ctx.fillStyle = '#fdf3dc'; ctx.fillRect(x + 6, y + 4 - rise, w - 12, h - 8);
+    ctx.fillStyle = '#d8c9a8'; for (let k = 0; k < 5; k++) ctx.fillRect(x + 12, y + 12 - rise + k*6, w - 24, 1); }
   for (let px = 0; px < w; px++){ const top = Math.round(y + h - h*.55*(1 - Math.abs(px - w/2)/(w/2)));
     ctx.fillStyle = '#c62f3a'; ctx.fillRect(x + px, top, 1, y + h - top);
     ctx.fillStyle = '#e0505c'; ctx.fillRect(x + px, top, 1, 1); }
@@ -931,7 +853,7 @@ function scLetter(t){
   if (L.endT){
     if (now - L.endT > .4) $('lfirma').style.visibility = 'visible';
     if (now - L.endT > 1.4) once('cont', () => { $('lcont').style.visibility = 'visible'; tone(392, .3, 'triangle'); tone(523, .5, 'triangle', ac && ac.currentTime + .2); });
-    if (now - L.endT > 2.2){ $('lsub').style.visibility = 'visible'; $('cajetin').style.visibility = 'visible'; $('again').style.visibility = 'visible'; }
+    if (now - L.endT > 2.2){ $('lsub').style.visibility = 'visible'; $('again').style.visibility = 'visible'; }
   }
   setCap(L.opened ? '' : 'Llegó algo para ti...');
   setHint(L.opened ? '' : 'Toca el sobre');
@@ -948,7 +870,7 @@ const ENTER = {
 
 $('again').onclick = e => {
   e.stopPropagation(); letter.classList.remove('on'); ltext.textContent = '';
-  ['lfirma','lcont','lsub','cajetin','again'].forEach(id => $(id).style.visibility = 'hidden');
+  ['lfirma','lcont','lsub','again'].forEach(id => $(id).style.visibility = 'hidden');
   parts = []; rockets = []; rings = []; startMusic(WISH); go(2);
 };
 
