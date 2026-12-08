@@ -457,8 +457,8 @@ $('again').addEventListener('click',()=>go(0));
 $('mute').addEventListener('click',()=>{muted=!muted;unlock();if(master)master.gain.setTargetAtTime(muted?0:.9,A.currentTime,.03);$('mute').setAttribute('aria-pressed',String(muted));$('mute').setAttribute('aria-label',muted?'Activar sonido':'Silenciar sonido');});
 
 // ---------- Banda sonora original, sintetizada, con reverberación de iglesia.
-// Cita «Angels We Have Heard on High» (villancico francés tradicional, dominio público). ----------
-let A=null,master=null,verb=null,noiseBuf=null,wind=null,muted=false,manual=false,mode='title',mbeat=0,macc=0;
+// Un solo tema nostálgico, el «tema de la llave», es protagonista de principio a fin. ----------
+let A=null,master=null,verb=null,noiseBuf=null,wind=null,muted=false,manual=false,mode='title',gstep=0,macc=0;
 function unlock(){
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   if(!A){try{A=new AC();const comp=A.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3.5;comp.connect(A.destination);
@@ -498,37 +498,55 @@ const hat=(v,d=0)=>noise(T(d),.05,v,{type:'highpass',f:7000,send:.1});
 const crash=(v,d=0)=>noise(T(d),2.8,v,{f:6200,q:.35,send:.6});
 const swell=(dur,v,d=0)=>noise(T(d),dur,v,{type:'highpass',f:1800,f2:5200,att:dur*.92,send:.5});
 const CH={F:[53,57,60,65],Dm:[50,57,62,65],Bb:[46,53,58,62],C:[48,55,60,64]};
-const song=[[69,2],[69,2],[69,2],[72,2],[72,3],[70,1],[69,4],[69,2],[67,2],[69,2],[72,2],[69,3],[67,1],[65,4],
-  [72,1],[74,1],[72,1],[70,1],[69,1],[70,1],[72,1],[70,1],[69,1],[67,1],[69,1],[70,1],[69,1],[67,1],[65,2],[67,4],[65,4],[0,8]];
-const starts=[];{let b=0;for(const [,d] of song){starts.push(b);b+=d;}}
-const roots=[41,46,41,48,41,46,48,41];
+// «Tema de la llave»: melodía original en re menor que recorre todo el episodio.
+// Ocho compases (Dm Bb F/A C Dm Bb Gm A), 16 pasos por compás; cada escena lo viste distinto.
+const PROG=[[50,53,57,62],[46,53,58,62],[45,53,57,60],[48,52,55,60],[50,53,57,62],[46,53,58,62],[43,50,55,58],[45,52,57,61]];
+const THEME=[[62,0,4],[65,4,4],[69,8,8],[70,16,6],[69,22,2],[67,24,8],[65,32,4],[67,36,4],[69,40,4],[72,44,4],[67,48,12],[64,60,4],
+  [62,64,4],[65,68,4],[69,72,4],[74,76,4],[74,80,6],[72,86,2],[70,88,8],[70,96,4],[69,100,4],[67,104,8],[69,112,8],[64,120,4],[61,124,4]];
+const TAT=new Map(THEME.map(t=>[t[1],t]));
+const keys=(n,dur,v,d=0)=>{osc('triangle',midi(n),T(d),Math.max(.5,dur*1.4),v,{att:.005,send:.55});osc('sine',midi(n)*2,T(d),Math.max(.3,dur*.6),v*.22,{att:.005,send:.4});};
+const violin=(n,dur,v,d=0)=>{const at=T(d),o=A.createOscillator(),o2=A.createOscillator(),l=A.createOscillator(),lg=A.createGain(),g=A.createGain(),f=A.createBiquadFilter(),g2=A.createGain();
+  o.type='triangle';o2.type='sawtooth';o.frequency.value=o2.frequency.value=midi(n);o2.detune.value=5;l.frequency.value=5.2;
+  lg.gain.setValueAtTime(0,at);lg.gain.linearRampToValueAtTime(13,at+Math.min(.6,dur*.6));l.connect(lg);lg.connect(o.detune);lg.connect(o2.detune);
+  f.type='lowpass';f.frequency.value=2300;g2.gain.value=.25;o.connect(f);o2.connect(g2);g2.connect(f);f.connect(g);
+  g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(v,at+.09);g.gain.setValueAtTime(v,at+Math.max(.1,dur-.1));g.gain.exponentialRampToValueAtTime(.0001,at+dur+.4);
+  out(g,.6);for(const x of [o,o2,l]){x.start(at);x.stop(at+dur+.45);}o.onended=()=>g.disconnect();};
 function windOn(level){if(!A)return;if(!wind&&level>0){const s=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();s.buffer=noiseBuf;s.loop=true;f.type='lowpass';f.frequency.value=480;g.gain.value=0;s.connect(f);f.connect(g);g.connect(master);s.start();wind={s,g};}
   if(wind)wind.g.gain.setTargetAtTime(level,A.currentTime,.8);}
-const LEN={title:.4,dusk:.32,tension:.25,ignite:.25,tunnel:.15,silence:.42,vault:.34,dawn:.25,gloria:.21,gift:.27,teaser:.2,end:.3};
-function setMusic(m){if(m===mode)return;mode=m;mbeat=0;macc=0;if(!ready())return;
-  windOn(m==='dusk'||m==='tension'?.05:m==='silence'?.02:0);
-  if(m==='tunnel'){crash(.12);boom(.25);}if(m==='gloria'){crash(.14);boom(.3);}if(m==='silence')bell(77,.04,.4);}
-function music(dt){
-  if(!ready())return;macc-=dt;if(macc>0)return;macc+=LEN[mode]||.3;const b=mbeat++;
-  if(mode==='title'){if(b%12===0)bell(77+[0,4,7][(b/12)%3],.03);return;}
-  if(mode==='dusk'){const ch=[CH.F,CH.Dm,CH.Bb,CH.C][Math.floor(b/16)%4];if(b%16===0){ch.forEach(n=>pad(n,5.4,.012));osc('sine',midi(ch[0]-12),T(),5,.05,{att:.4,sus:true,send:.3});}
-    const i=starts.indexOf(b%64);if(i>=0&&song[i][0])box2(song[i][0]+12,.045);return;}
-  if(mode==='tension'){if(b%16===0){pad(38,4.2,.016);pad(45,4.2,.012);}if(b%8===0){osc('sine',62,T(),.22,.16,{f2:42,send:.2});osc('sine',62,T(.24),.2,.12,{f2:42,send:.2});}
-    if(b%32<16&&b%4===0)box2([69,69,69,72][(b/4)%4]+12,.04);if(b%2===0)osc('sawtooth',midi(57+(b%16<8?0:1)),T(),.2,.006,{filter:['lowpass',1400],send:.4});return;}
-  if(mode==='ignite'){if(b%16===0){pad(41,4.2,.016);pad(48,4.2,.012);}const gap=Math.max(2,8-Math.round(fx.hold*6));if(b%gap===0)osc('sine',62,T(),.2,.15,{f2:42,send:.2});if(fx.holding&&b%2===0)osc('sawtooth',midi(60+Math.round(fx.hold*12)),T(),.24,.007,{filter:['lowpass',1600],send:.5});return;}
-  if(mode==='tunnel'){const p8=b%16;if([0,3,6,10,12].includes(p8))taiko(p8===0?.32:.2);hat(p8%2?.02:.035);
-    const ch=[CH.Dm,CH.Bb,CH.F,CH.C][Math.floor(b/16)%4];if(p8===0){ch.forEach(n=>choir(n+12,2.4,.01));osc('sawtooth',midi(ch[0]-12),T(),2.3,.03,{filter:['lowpass',300],sus:true,send:.2});}
-    box2(ch[b%4]+24,.03);return;}
-  if(mode==='silence'){if(b%20===10)bell(70,.018);return;}
-  if(mode==='vault'){const ch=[CH.F,CH.Bb,CH.Dm,CH.C][Math.floor(b/16)%4];if(b%16===0){ch.forEach(n=>organ(n-12,5.6,.012));ch.slice(1).forEach(n=>choir(n,5.4,.006));}if(b%16===8)bell(ch[3]+12,.015);return;}
-  if(mode==='dawn'){if(b%16===0){organ(41,4.2,.014);organ(48,4.2,.01);}if(b%4===0&&fx.drag>.05)taiko(.05+.15*fx.drag);if(b%2===0)hat(.006+.02*fx.drag);return;}
-  if(mode==='gloria'){const pos=b%64,bar=Math.floor(pos/8),r=roots[bar],i=starts.indexOf(pos);
-    if(pos%8===0){[r+12,r+16,r+19,r+24].forEach(n=>strings(n,1.7,.011));osc('sawtooth',midi(r),T(),1.6,.035,{filter:['lowpass',320],sus:true,send:.2});taiko(.26);}
-    if(pos%8===4)taiko(.14);if(pos%2===0)hat(.02);if(pos===0&&b>0)crash(.08);
-    if(i>=0&&song[i][0]){const n=song[i][0];choir(n,song[i][1]*.22+.2,.024);bell(n+12,.025);}return;}
-  if(mode==='gift'){const pos=b%64,bar=Math.floor(pos/8),r=roots[bar],i=starts.indexOf(pos);if(pos%16===0)[r+12,r+16,r+19].forEach(n=>pad(n,4.4,.01));if(i>=0&&song[i][0])box2(song[i][0]+12,.04);return;}
-  if(mode==='teaser'){const n=[60,0,67,0,72,67,0,64][b%8];if(n)osc('triangle',midi(n),T(),.18,.05,{att:.003,send:.3});if(b%8===0)osc('sawtooth',midi(36),T(),.3,.04,{filter:['lowpass',400],send:.2});return;}
-  if(mode==='end'){if(b%8===0)box2([72,76,79,84][(b/8)%4],.035);}
+// Segundos por paso (semicorchea) en cada escena: el pulso del túnel es el corazón del episodio.
+const LEN={title:.22,dusk:.21,tension:.2,ignite:.18,tunnel:.15,silence:.25,vault:.21,dawn:.18,gloria:.15,gift:.21,teaser:.17,end:.23};
+const RESTART=['title','dusk','tunnel','silence','gloria','end'];
+function setMusic(m){if(m===mode)return;mode=m;if(RESTART.includes(m))gstep=0;macc=0;if(!ready())return;
+  windOn(m==='dusk'||m==='tension'?.04:m==='silence'?.015:0);
+  if(m==='tunnel'){crash(.12);boom(.25);}if(m==='gloria'){crash(.16);boom(.32);}if(m==='silence')bell(74,.035,.4);}
+function music(dt){if(!ready())return;macc-=dt;let k=0;while(macc<=0&&k++<6)musicStep();}
+function musicStep(){
+  const L=mode==='ignite'?.2-.07*fx.hold:(LEN[mode]||.2);macc+=L;
+  const s=gstep++,pos=s%128,bar=pos>>4,p=pos%16,ch=PROG[bar],th=TAT.get(pos),barLen=16*L;
+  const mel=(fn,v,oct=0)=>{if(th)fn(th[0]+oct,th[2]*L,v);};
+  const box=(v,oct=12)=>{if(th)box2(th[0]+oct,v);};
+  const arp=(v,every=1,oct=24,inst=box2)=>{if(p%every===0){const n=ch[Math.floor(p/every)%4]+oct;inst===box2?box2(n,v):inst(n,every*L,v);}};
+  const chord=(fn,v,oct=0)=>{if(p===0)ch.forEach(n=>fn(n+oct,barLen*1.05,v));};
+  const bass=v=>{if(p===0)osc('sawtooth',midi(ch[0]-12),T(),barLen,v,{att:.2,filter:['lowpass',300],sus:true,send:.2});};
+  const heart=v=>{osc('sine',62,T(),.22,v,{f2:42,send:.2});osc('sine',62,T(L*1.5),.2,v*.75,{f2:42,send:.2});};
+  const drums=k=>{if([0,3,6,10,12].includes(p))taiko(p===0?.32*k:.2*k);hat(p%2?.02*k:.035*k);};
+  switch(mode){
+    case 'title':chord(pad,.008);arp(.016,2);box(.045);break;
+    case 'dusk':chord(pad,.011);bass(.028);box(.05);mel(keys,.03,-12);arp(.017,2);break;
+    case 'tension':chord(pad,.012,-12);bass(.03);arp(.018,1,12);if(p%8===0)heart(.15);if(bar<2)mel(keys,.032);break;
+    case 'ignite':chord(strings,.008+.012*fx.hold);bass(.03);arp(.02+.025*fx.hold,1,24);
+      if(p%Math.max(2,8-Math.round(fx.hold*6))===0)heart(.14);if(fx.hold>.4)mel(violin,.025+.03*fx.hold);break;
+    case 'tunnel':drums(1);chord(choir,.01,12);bass(.03);arp(.03,1,24);mel(violin,.05);if(th)bell(th[0]+24,.016);break;
+    case 'silence':box(.04);if(p===0)pad(ch[0]-12,barLen,.006);break;
+    case 'vault':chord(organ,.011,-12);if(p===0)ch.slice(1).forEach(n=>choir(n,barLen,.006));arp(.018,2,24);mel(violin,.038);break;
+    case 'dawn':chord(organ,.012,-12);arp(.014+.022*fx.drag,1,24);mel(violin,.03+.02*fx.drag);
+      if(p%4===0&&fx.drag>.05)taiko(.05+.15*fx.drag);if(p%2===0)hat(.006+.02*fx.drag);break;
+    case 'gloria':drums(1.05);chord(strings,.011,12);chord(choir,.007);bass(.035);arp(.03,1,24);
+      mel(violin,.058);mel(choir,.016,12);if(th)bell(th[0]+24,.02);if(pos===0&&s>0)crash(.08);break;
+    case 'gift':chord(pad,.01);box(.05);arp(.016,2,0,keys);break;
+    case 'teaser':{const i=[0,-1,2,-1,3,2,-1,1][p%8];if(i>=0)osc('triangle',midi(ch[i]+12),T(),.18,.045,{att:.003,send:.3});if(p%8===0)osc('sawtooth',midi(ch[0]-12),T(),.3,.04,{filter:['lowpass',400],send:.2});arp(.015,2,24);break;}
+    case 'end':chord(pad,.009);box(.045);arp(.012,4,24);break;
+  }
 }
 function sfx(kind,k=0){
   if(!ready())return;
@@ -548,8 +566,9 @@ function sfx(kind,k=0){
 }
 
 // ---------- Depuración y arranque. ----------
-function estado(){return {toma:beat,plano:cur().shot,gesto:cur().act||null,hecho:actionDone(),polvo:+fx.wipe.toFixed(2),llave:+fx.hold.toFixed(2),anillos:fx.lit,sol:+fx.drag.toFixed(2),texto:lineText(),tiempo:+bt.toFixed(2),musica:mode};}
+function estado(){return {toma:beat,plano:cur().shot,gesto:cur().act||null,hecho:actionDone(),polvo:+fx.wipe.toFixed(2),llave:+fx.hold.toFixed(2),anillos:fx.lit,sol:+fx.drag.toFixed(2),texto:lineText(),tiempo:+bt.toFixed(2),musica:mode,compas:(gstep%128)>>4};}
 window.__cap7={
+  musica(n){if(A&&Number.isInteger(n))for(let i=0;i<n;i++)musicStep();return {musica:mode,paso:gstep,compas:(gstep%128)>>4};},
   go(n){if(Number.isInteger(n)){go(n);render();}return estado();},
   adv(s){if(Number.isFinite(s)&&s>=0){manual=true;try{for(let i=0,n=Math.round(s*30);i<n;i++)step(1/30);render();}finally{manual=false;}}return estado();},
   estado,
